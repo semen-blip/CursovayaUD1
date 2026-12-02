@@ -60,6 +60,12 @@
     <Compile Include="FormClientOrders.Designer.cs">
       <DependentUpon>FormClientOrders.cs</DependentUpon>
     </Compile>
+    <Compile Include="FormDirectories.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormEmployees.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="FormEmployeeTasks.cs">
       <SubType>Form</SubType>
     </Compile>

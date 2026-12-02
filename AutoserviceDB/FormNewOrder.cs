@@ -209,30 +209,40 @@ namespace AutoserviceDB
 
         private void BtnCreateOrder_Click(object sender, EventArgs e)
         {
-            if (cmbCars.SelectedValue == null) return;
+            if (cmbCars.SelectedValue == null ||
+                cmbWorks.SelectedValue == null ||
+                cmbEmployees.SelectedValue == null)
+            {
+                MessageBox.Show("Выберите автомобиль, первую работу и исполнителя.");
+                return;
+            }
 
             try
             {
                 using (SqlConnection conn = new SqlConnection(connectionString))
+                using (SqlCommand cmd = new SqlCommand("dbo.pr_СоздатьЗаказ", conn))
                 {
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    cmd.Parameters.Add("@vin", SqlDbType.Char, 17).Value =
+                        cmbCars.SelectedValue.ToString();
+
+                    cmd.Parameters.Add("@id_работы", SqlDbType.Int).Value =
+                        Convert.ToInt32(cmbWorks.SelectedValue);
+
+                    cmd.Parameters.Add("@id_сотрудника", SqlDbType.Int).Value =
+                        Convert.ToInt32(cmbEmployees.SelectedValue);
+
                     conn.Open();
-                    SqlCommand cmdGetMax = new SqlCommand("SELECT ISNULL(MAX(Номер_заказа), 1000) + 1 FROM Заказ_наряд", conn);
-                    int newOrderId = (int)cmdGetMax.ExecuteScalar();
-
-                    string query = @"INSERT INTO Заказ_наряд (Номер_заказа, VIN, Статус_заказа, Стоимость_работ) VALUES (@id, @vin, 'создан', 0)";
-                    SqlCommand cmd = new SqlCommand(query, conn);
-                    cmd.Parameters.AddWithValue("@id", newOrderId);
-                    cmd.Parameters.AddWithValue("@vin", cmbCars.SelectedValue.ToString());
-                    cmd.ExecuteNonQuery();
-
-                    currentOrderId = newOrderId;
-                    lblOrderInfo.Text = $"Заказ №{currentOrderId} успешно создан!";
-                    LoadOrderData();
+                    currentOrderId = Convert.ToInt32(cmd.ExecuteScalar());
                 }
+
+                lblOrderInfo.Text = $"Заказ №{currentOrderId} успешно создан!";
+                LoadOrderData();
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Ошибка при создании: " + ex.Message);
+                MessageBox.Show("Ошибка при создании заказа: " + ex.Message);
             }
         }
 

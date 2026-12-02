@@ -52,7 +52,7 @@ namespace AutoserviceDB
                 cmbStatus.DropDownStyle = ComboBoxStyle.DropDownList;
                 cmbStatus.BackColor = Color.FromArgb(45, 45, 45);
                 cmbStatus.ForeColor = Color.White;
-                cmbStatus.Items.AddRange(new string[] { "создан", "в работе", "выполнен", "закрыт" });
+                cmbStatus.Items.AddRange(new string[] { "создан", "в работе", "выполнен" });
                 cmbStatus.SelectedIndex = 0;
                 this.Controls.Add(cmbStatus);
 
@@ -68,7 +68,7 @@ namespace AutoserviceDB
 
                 // Кнопка закрытия заказа (через процедуру)
                 RoundedButton btnCloseOrder = new RoundedButton();
-                btnCloseOrder.Text = "Закрыть заказ (Процедура)";
+                btnCloseOrder.Text = "Оплатить и закрыть";
                 btnCloseOrder.Font = new Font("Segoe UI", 10, FontStyle.Bold);
                 btnCloseOrder.BackColor = Color.FromArgb(200, 50, 50); // Красноватый оттенок для закрытия
                 btnCloseOrder.Size = new Size(200, 35);
@@ -122,7 +122,7 @@ namespace AutoserviceDB
                 using (SqlConnection conn = new SqlConnection(connectionString))
                 {
                     // СОРТИРОВКА: ORDER BY Дата_создания DESC (сначала новые)
-                    string query = "SELECT * FROM vw_ПолнаяИнформацияЗаказов ORDER BY Дата_создания DESC";
+                    string query = "SELECT * FROM vw_ПолнаяИнформацияЗаказов ORDER BY Дата_создания DESC, Номер_заказа DESC";
                     SqlDataAdapter adapter = new SqlDataAdapter(query, conn);
                     DataTable dt = new DataTable();
                     adapter.Fill(dt);
@@ -152,11 +152,15 @@ namespace AutoserviceDB
                 using (SqlConnection conn = new SqlConnection(connectionString))
                 {
                     conn.Open();
-                    string query = "UPDATE Заказ_наряд SET Статус_заказа = @status WHERE Номер_заказа = @id";
+                    string query = @"UPDATE Заказ_наряд SET Статус_заказа = @status WHERE Номер_заказа = @id AND Статус_заказа <> N'закрыт'";
                     SqlCommand cmd = new SqlCommand(query, conn);
                     cmd.Parameters.AddWithValue("@status", newStatus);
                     cmd.Parameters.AddWithValue("@id", orderId);
-                    cmd.ExecuteNonQuery();
+                    if (cmd.ExecuteNonQuery() == 0)
+                    {
+                        MessageBox.Show("Статус изменить нельзя. Заказ закрыт или больше не доступен.");
+                        return;
+                    }
                 }
                 MessageBox.Show($"Статус заказа №{orderId} изменен на '{newStatus}'.", "Успех", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 LoadOrders(); // Обновляем таблицу
@@ -178,8 +182,8 @@ namespace AutoserviceDB
             int orderId = Convert.ToInt32(grid.SelectedRows[0].Cells[0].Value);
 
             // Спрашиваем подтверждение
-            DialogResult result = MessageBox.Show($"Вы уверены, что хотите закрыть заказ №{orderId}?",
-                "Подтверждение", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            DialogResult result = MessageBox.Show($"Подтверждаете, что оплата по заказу №{orderId} получена?",
+                "Подтверждение оплаты", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
 
             if (result == DialogResult.Yes)
             {
